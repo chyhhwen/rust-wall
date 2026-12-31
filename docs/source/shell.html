@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- 改自 Godot 4.8 內建的外殼：訊息換成中文、加上百分比、手機先擋下來 -->
+<!-- 遊戲和用到的東西的授權：https://github.com/chyhhwen/rust-wall 的 LICENSE、THIRD-PARTY.md -->
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: #fbf3db;
+	background-color: $GODOT_SPLASH_COLOR;
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+	line-height: 1.6;
+	overflow: hidden;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	background-color: $GODOT_SPLASH_COLOR;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	padding: 1rem;
+	text-align: center;
+}
+
+h1 {
+	margin: 0 0 1rem;
+	font-size: 1.5rem;
+}
+
+#status-progress {
+	width: 50%;
+	max-width: 24rem;
+	accent-color: #d9952f;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas"></canvas>
+
+		<div id="status">
+			<h1>鏽井　試玩</h1>
+			<progress id="status-progress" aria-label="載入進度"></progress>
+			<div id="status-notice" role="status">載入中</div>
+			<noscript>要打開 JavaScript 才能玩。</noscript>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	function displayNotice(text) {
+		statusProgress.remove();
+		statusNotice.textContent = text;
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		displayNotice(`遊戲開不起來，重新整理再試一次。（${err.message || err}）`);
+	}
+
+	// 平板接滑鼠或觸控板算電腦，沒有滑鼠的桌機也算
+	const touchOnly = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+	if (touchOnly || /Android|iPhone|iPad|Mobile/.test(navigator.userAgent)) {
+		displayNotice('這個試玩要鍵盤，請用電腦開。');
+		return;
+	}
+	if (location.protocol === 'file:') {
+		displayNotice('不能直接點開這個檔案，要從網址開。做法在 README 的「網頁試玩」。');
+		return;
+	}
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+	if (missing.length !== 0) {
+		console.error(missing);
+		displayNotice('這個瀏覽器不支援 WebGL2，遊戲畫不出來。請更新瀏覽器，或換新版的 Chrome、Edge、Firefox、Safari。已經是新版的話，看設定裡的「硬體加速」有沒有打開。');
+		return;
+	}
+
+	engine.startGame({
+		'onProgress': function (current, total) {
+			if (current > 0 && total > 0) {
+				statusProgress.value = current;
+				statusProgress.max = total;
+				statusNotice.textContent = `載入中 ${Math.floor(current / total * 100)}%`;
+			}
+		},
+	}).then(() => {
+		statusOverlay.remove();
+	}, displayFailureNotice);
+}());
+		</script>
+	</body>
+</html>

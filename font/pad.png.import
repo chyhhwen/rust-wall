@@ -1,0 +1,25 @@
+[remap]
+
+importer="font_data_image"
+type="FontFile"
+uid="uid://bwg538tkr8aa8"
+path="res://.godot/imported/pad.png-68d265910f103b23f832d1a4bc250085.fontdata"
+
+[deps]
+
+source_file="res://font/pad.png"
+dest_files=["res://.godot/imported/pad.png-68d265910f103b23f832d1a4bc250085.fontdata"]
+
+[params]
+
+character_ranges=PackedStringArray("0x24B6-0x24B7 -3 0 -4", "0x24CD-0x24CE -3 0 -4", "0x2630-0x2630 -3 0 -4", "0x29C9-0x29C9 -3 0 -4", "0xE000-0xE003 1 0 -4", "0xE004-0xE009 -3 0 -4")
+kerning_pairs=PackedStringArray()
+columns=16
+rows=1
+image_margin=Rect2i(0, 0, 0, 0)
+character_margin=Rect2i(0, 0, 0, 0)
+ascent=11
+descent=2
+fallbacks=[]
+compress=true
+scaling_mode=0

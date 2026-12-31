@@ -1,0 +1,106 @@
+# 包出兩個檔：RustWell-<版本>.exe（點兩下就能玩）、RustWell-<版本>.msix（送 Microsoft Store）。
+# 在 Actions 頁手動按，或推 v1.0.0 這種標籤。版本號只看 project.godot 的 config/version。
+name: 打包
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 讀版本
+        run: |
+          # 商店規定第一碼不能是 0
+          $v = [regex]::Match((Get-Content project.godot -Raw), '(?m)^config/version="([1-9]\d*\.\d+\.\d+)"').Groups[1].Value
+          if (!$v) { throw 'project.godot 的 config/version 要寫成 1.2.3 這樣，第一碼不能是 0' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "標籤是 $env:GITHUB_REF_NAME，project.godot 是 $v，要一樣" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      # 雜湊：Godot 的抄自官方的 SHA512-SUMS.txt；Windows SDK 的是從 nuget.org 抓下來算的。換版本要一起改
+      - name: 抓 Godot、匯出範本、Windows SDK
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $godot = 'https://github.com/godotengine/godot-builds/releases/download/4.8-stable'
+          $sdk = 'https://api.nuget.org/v3-flatcontainer/microsoft.windows.sdk.buildtools/10.0.28000.3231'
+          @(
+            , @('godot.zip', "$godot/Godot_v4.8-stable_mono_win64.zip", '949d5e8cb5c6e59d6c62ba925e41eb944500a11f5bf3f1959bfc6adf7b416b61229814de9a9ab6f834f40db6324c7a7dd76c16bdd631a7829d1e128c234fca79')
+            , @('templates.zip', "$godot/Godot_v4.8-stable_mono_export_templates.tpz", '50110c0834c8a5bd183aba85842d6836798084f22f25874d8289f2a4605e2192b732aba35d9298deb46314765f36f8461526fa655f0660fc58495535b130992c')
+            , @('sdk.zip', "$sdk/microsoft.windows.sdk.buildtools.10.0.28000.3231.nupkg", '7e327450dc134a1f8d2f16e69b011a4e353f70df856314745da9d6a866795f5203bf40773335e2214fc41533f26f7ceaec62c7b86b875760b3007043120d3d37')
+          ) | ForEach-Object {
+            $file = "$env:RUNNER_TEMP/$($_[0])"
+            Invoke-WebRequest $_[1] -OutFile $file
+            if ((Get-FileHash $file -Algorithm SHA512).Hash -ne $_[2]) { throw "$($_[1]) 的雜湊不對" }
+          }
+          Expand-Archive "$env:RUNNER_TEMP/godot.zip" "$env:RUNNER_TEMP/godot"
+          Expand-Archive "$env:RUNNER_TEMP/sdk.zip" "$env:RUNNER_TEMP/sdk"
+          # 範本整包 1.1 GB，只拿 Windows x64 正式版那一個
+          $templates = "$env:APPDATA/Godot/export_templates/4.8.stable.mono"
+          New-Item $templates -ItemType Directory -Force | Out-Null
+          $zip = [IO.Compression.ZipFile]::OpenRead("$env:RUNNER_TEMP/templates.zip")
+          [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry('templates/windows_release_x86_64.exe'), "$templates/windows_release_x86_64.exe")
+          $zip.Dispose()
+
+      # 商店版另外用一個匯出設定：.NET 的檔案直接放在 msix 裡。
+      # 單一 exe 會在第一次開的時候把 .NET 解到 %LOCALAPPDATA%，商店版不需要多這一步
+      - name: 匯出
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $godot = "$env:RUNNER_TEMP/godot/Godot_v4.8-stable_mono_win64/Godot_v4.8-stable_mono_win64_console.exe"
+          New-Item "$env:RUNNER_TEMP/out", "$env:RUNNER_TEMP/store" -ItemType Directory -Force | Out-Null
+          # Godot 匯出時就算 C# 編不過也回報成功，所以先自己編一次，錯了停在這裡
+          dotnet build RustWall.sln -c ExportRelease
+          & $godot --headless --import
+          & $godot --headless --export-release 'Microsoft Store' "$env:RUNNER_TEMP/store/RustWell.exe"
+          if (!(Test-Path "$env:RUNNER_TEMP/store/data_RustWall_windows_x86_64/RustWall.dll")) { throw '匯出的遊戲少了 .NET 的檔案，看上面的紀錄' }
+          & $godot --headless --export-release 'Windows' "$env:RUNNER_TEMP/out/RustWell-$env:VERSION.exe"
+
+      - name: 包成 msix
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $bin = "$env:RUNNER_TEMP/sdk/bin/10.0.28000.0/x64"
+          $pkg = "$env:RUNNER_TEMP/msix"
+          New-Item $pkg -ItemType Directory -Force | Out-Null
+
+          $manifest = Get-Content store/AppxManifest.xml -Raw
+          if ($manifest -match 'FILL-ME') {
+            '::warning file=store/AppxManifest.xml,title=FILL-ME：這個 msix 還不能送商店::Identity 的 Name 和 Publisher 還沒填，到 Partner Center 抄。現在這包只能在自己的 Windows 11 試裝。'
+          }
+          $manifest.Replace('Version="0.0.0.0"', "Version=`"$env:VERSION.0`"") | Set-Content "$pkg/AppxManifest.xml"
+
+          # 圖和中英文名稱收成 resources.pri，收完再放遊戲進來
+          Copy-Item store/Assets, store/strings $pkg -Recurse
+          & "$bin/makepri.exe" new /pr $pkg /cf store/priconfig.xml /mn "$pkg/AppxManifest.xml" /of "$pkg/resources.pri" /o
+          Remove-Item "$pkg/strings" -Recurse
+          Copy-Item "$env:RUNNER_TEMP/store/*", LICENSE, THIRD-PARTY.md $pkg -Recurse
+
+          # 不用簽章，商店會簽
+          & "$bin/makeappx.exe" pack /o /h SHA256 /d $pkg /p "$env:RUNNER_TEMP/out/RustWell-$env:VERSION.msix"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/out/RustWell-${{ env.VERSION }}.exe
+          archive: false # 直接下載到 exe，不要再包一層 zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/out/RustWell-${{ env.VERSION }}.msix
+          archive: false
+          if-no-files-found: error

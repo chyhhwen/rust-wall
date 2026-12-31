@@ -1,0 +1,2 @@
+# Windows 上也用 LF，跟 Godot 新專案的預設一樣
+* text=auto eol=lf

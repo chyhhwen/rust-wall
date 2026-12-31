@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <!-- 要填兩行：Name 和 Publisher。保留好遊戲名稱以後，到 Partner Center 的 Product management > Product identity 照抄，大小寫也要一樣。
+       沒填也包得出來，只能在自己的 Windows 11 試裝（後面那串 OID 是 Windows 認「沒簽章的測試包」用的，填的時候整行換掉）。
+       Version 不用改，打包時會換成 project.godot 的版本。 -->
+  <Identity
+    Name="FILL-ME.RustWell"
+    Publisher="CN=FILL-ME, OID.2.25.311729368913984317654407730594956997722=1"
+    Version="0.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>ms-resource:AppName</DisplayName>
+    <!-- 要跟同一頁的 PublisherDisplayName 一樣 -->
+    <PublisherDisplayName>chyhhwen</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <!-- 第一個是預設。跟遊戲一樣：中文用中文，其他都用英文 -->
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="zh-Hant" />
+  </Resources>
+
+  <!-- 19041 是 Windows 10 2004 -->
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <!-- Godot 匯出的是一般桌面程式，不是 UWP，所以要 runFullTrust -->
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+  <Applications>
+    <Application Id="RustWell" Executable="RustWell.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="ms-resource:AppName"
+        Description="ms-resource:AppDescription"
+        BackgroundColor="#172326"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+</Package>
