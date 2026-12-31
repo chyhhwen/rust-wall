@@ -5,12 +5,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap rescap">
 
-  <!-- 要填兩行：Name 和 Publisher。保留好遊戲名稱以後，到 Partner Center 的 Product management > Product identity 照抄，大小寫也要一樣。
-       沒填也包得出來，只能在自己的 Windows 11 試裝（後面那串 OID 是 Windows 認「沒簽章的測試包」用的，填的時候整行換掉）。
+  <!-- Name 和 Publisher 抄自 Partner Center 的 Product management > Product identity，大小寫也要一樣，不要改。
        Version 不用改，打包時會換成 project.godot 的版本。 -->
   <Identity
-    Name="FILL-ME.RustWell"
-    Publisher="CN=FILL-ME, OID.2.25.311729368913984317654407730594956997722=1"
+    Name="chyhhwen.210357E69EE1B"
+    Publisher="CN=1CDB851D-7C5B-40D8-A4A8-C50B94E1F7A2"
     Version="0.0.0.0"
     ProcessorArchitecture="x64" />
 
