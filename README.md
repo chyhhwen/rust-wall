@@ -8,6 +8,8 @@
 
 Godot 4.8，程式是 C#，圖都從一個 Blender 檔算出來。作者 chyhhwen。
 
+從 Microsoft Store 免費下載：<https://apps.microsoft.com/detail/9n6whck5mk3x>（Windows 10 2004 以上、64 位元）
+
 第一章可以直接在瀏覽器玩：<https://chyhhwen.github.io/rust-wall/>（要鍵盤，手機不行）
 
 ## 怎麼玩
